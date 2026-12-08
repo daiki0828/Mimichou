@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { type VercelRequest, type VercelResponse } from '@vercel/node'
 
 interface VerifiedUser {
   id: string
