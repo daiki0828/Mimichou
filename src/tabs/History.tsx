@@ -3,7 +3,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   LineChart, Line
 } from 'recharts'
-import { parseFiles, buildListeningProfile, formatMinutes, type ParsedData } from '../lib/parser'
+import { parseFiles, computeStatsFromEntries, buildListeningProfile, formatMinutes, type ParsedData, type SpotifyEntry } from '../lib/parser'
 import { useAppContext } from '../App'
 import { saveHistoryStats, fetchCloudData } from '../lib/db'
 
@@ -132,16 +132,21 @@ export function History() {
     fetchCloudData(token).then(data => {
       if (!data?.historyStats) return
       const hs = data.historyStats
-      const restored = {
-        entries: [],
-        topArtists: (hs.topArtists ?? []) as import('../lib/parser').ArtistStats[],
-        topTracks: (hs.topTracks ?? []) as import('../lib/parser').TrackStats[],
-        hourlyStats: [],
-        dayStats: [],
-        topArtistPerYear: [],
-        nostalgicArtists: [],
-        totalEntries: hs.totalEntries,
-        dateRange: hs.dateRange,
+      let restored: ParsedData
+      if (hs.entries && hs.entries.length > 0) {
+        restored = computeStatsFromEntries(hs.entries as SpotifyEntry[])
+      } else {
+        restored = {
+          entries: [],
+          topArtists: (hs.topArtists ?? []) as import('../lib/parser').ArtistStats[],
+          topTracks: (hs.topTracks ?? []) as import('../lib/parser').TrackStats[],
+          hourlyStats: [],
+          dayStats: [],
+          topArtistPerYear: [],
+          nostalgicArtists: [],
+          totalEntries: hs.totalEntries,
+          dateRange: hs.dateRange,
+        }
       }
       setParsedData(restored)
       setListeningProfile(buildListeningProfile(restored))
@@ -181,6 +186,13 @@ export function History() {
           topTracks: data.topTracks.slice(0, 20).map(t => ({ track: t.track, artist: t.artist, totalMinutes: t.totalMinutes, playCount: t.playCount })),
           dateRange: data.dateRange,
           totalEntries: data.totalEntries,
+          entries: data.entries.map(e => ({
+            ts: e.ts,
+            ms_played: e.ms_played,
+            master_metadata_track_name: e.master_metadata_track_name,
+            master_metadata_album_artist_name: e.master_metadata_album_artist_name,
+            master_metadata_album_album_name: e.master_metadata_album_album_name,
+          })),
         }).finally(() => setCloudSaving(false))
       }
     } catch (e) {
@@ -264,16 +276,21 @@ export function History() {
                     return
                   }
                   const hs = data.historyStats
-                  const restored = {
-                    entries: [],
-                    topArtists: (hs.topArtists ?? []) as import('../lib/parser').ArtistStats[],
-                    topTracks: (hs.topTracks ?? []) as import('../lib/parser').TrackStats[],
-                    hourlyStats: [],
-                    dayStats: [],
-                    topArtistPerYear: [],
-                    nostalgicArtists: [],
-                    totalEntries: hs.totalEntries,
-                    dateRange: hs.dateRange,
+                  let restored: ParsedData
+                  if (hs.entries && hs.entries.length > 0) {
+                    restored = computeStatsFromEntries(hs.entries as SpotifyEntry[])
+                  } else {
+                    restored = {
+                      entries: [],
+                      topArtists: (hs.topArtists ?? []) as import('../lib/parser').ArtistStats[],
+                      topTracks: (hs.topTracks ?? []) as import('../lib/parser').TrackStats[],
+                      hourlyStats: [],
+                      dayStats: [],
+                      topArtistPerYear: [],
+                      nostalgicArtists: [],
+                      totalEntries: hs.totalEntries,
+                      dateRange: hs.dateRange,
+                    }
                   }
                   setParsedData(restored)
                   setListeningProfile(buildListeningProfile(restored))
