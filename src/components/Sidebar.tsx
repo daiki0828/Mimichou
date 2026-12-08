@@ -194,12 +194,15 @@ const styles: Record<string, React.CSSProperties> = {
   },
   logoutBtn: {
     background: 'none',
-    border: 'none',
-    color: 'rgba(245,240,232,0.3)',
+    border: '1px solid rgba(245,240,232,0.3)',
+    borderRadius: '4px',
+    color: 'rgba(245,240,232,0.7)',
     cursor: 'pointer',
-    fontSize: '16px',
-    padding: '0',
+    fontSize: '10px',
+    padding: '2px 5px',
     lineHeight: 1,
+    letterSpacing: '0.05em',
+    flexShrink: 0,
   }
 }
 
@@ -261,7 +264,7 @@ export function Sidebar({ activeTab, onTabChange, hasData, user, onLogout }: Sid
               )}
             </div>
             <span style={styles.userName}>{user.display_name}</span>
-            <button style={styles.logoutBtn} onClick={onLogout} title="ログアウト">×</button>
+            <button style={styles.logoutBtn} onClick={onLogout} title="ログアウト">出</button>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
