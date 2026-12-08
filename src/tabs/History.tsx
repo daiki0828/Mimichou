@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   LineChart, Line
 } from 'recharts'
 import { parseFiles, computeStatsFromEntries, buildListeningProfile, formatMinutes, type ParsedData, type SpotifyEntry } from '../lib/parser'
 import { useAppContext } from '../App'
-import { saveHistoryStats, fetchCloudData } from '../lib/db'
+import { saveHistoryStats, fetchCloudData, syncRecentPlays } from '../lib/db'
 
 const C = {
   bg: '#1a1a2e',
@@ -118,39 +118,64 @@ const tooltipStyle = {
 }
 
 export function History() {
-  const { parsedData, setParsedData, setListeningProfile, token } = useAppContext()
+  const { parsedData, setParsedData, setListeningProfile, token, user } = useAppContext()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loadedInfo, setLoadedInfo] = useState<string | null>(null)
   const [cloudSaving, setCloudSaving] = useState(false)
   const [cloudLoading, setCloudLoading] = useState(false)
   const [cloudInfo, setCloudInfo] = useState<string | null>(null)
+  const [syncStatus, setSyncStatus] = useState<null | 'syncing' | { added: number; total: number }>(null)
+  const syncedRef = useRef(false)
+
+  async function runSync() {
+    if (!token || user?.provider !== 'spotify') return
+    setSyncStatus('syncing')
+    const result = await syncRecentPlays(token)
+    if (result && result.added > 0) {
+      const fresh = await fetchCloudData(token)
+      if (fresh?.historyStats?.entries && fresh.historyStats.entries.length > 0) {
+        const updated = computeStatsFromEntries(fresh.historyStats.entries as SpotifyEntry[])
+        setParsedData(updated)
+        setListeningProfile(buildListeningProfile(updated))
+        setLoadedInfo(`クラウドから復元: ${fresh.historyStats.totalEntries.toLocaleString()}件`)
+      }
+    }
+    setSyncStatus(result ?? null)
+  }
 
   // Auto-restore from cloud on mount when logged in and no data loaded
   useEffect(() => {
     if (!token || parsedData) return
-    fetchCloudData(token).then(data => {
-      if (!data?.historyStats) return
-      const hs = data.historyStats
-      let restored: ParsedData
-      if (hs.entries && hs.entries.length > 0) {
-        restored = computeStatsFromEntries(hs.entries as SpotifyEntry[])
-      } else {
-        restored = {
-          entries: [],
-          topArtists: (hs.topArtists ?? []) as import('../lib/parser').ArtistStats[],
-          topTracks: (hs.topTracks ?? []) as import('../lib/parser').TrackStats[],
-          hourlyStats: [],
-          dayStats: [],
-          topArtistPerYear: [],
-          nostalgicArtists: [],
-          totalEntries: hs.totalEntries,
-          dateRange: hs.dateRange,
+    fetchCloudData(token).then(async data => {
+      if (data?.historyStats) {
+        const hs = data.historyStats
+        let restored: ParsedData
+        if (hs.entries && hs.entries.length > 0) {
+          restored = computeStatsFromEntries(hs.entries as SpotifyEntry[])
+        } else {
+          restored = {
+            entries: [],
+            topArtists: (hs.topArtists ?? []) as import('../lib/parser').ArtistStats[],
+            topTracks: (hs.topTracks ?? []) as import('../lib/parser').TrackStats[],
+            hourlyStats: [],
+            dayStats: [],
+            topArtistPerYear: [],
+            nostalgicArtists: [],
+            totalEntries: hs.totalEntries,
+            dateRange: hs.dateRange,
+          }
         }
+        setParsedData(restored)
+        setListeningProfile(buildListeningProfile(restored))
+        setLoadedInfo(`クラウドから復元: ${hs.totalEntries.toLocaleString()}件 (${hs.uploadedAt?.slice(0, 10) ?? ''})`)
       }
-      setParsedData(restored)
-      setListeningProfile(buildListeningProfile(restored))
-      setLoadedInfo(`クラウドから復元: ${hs.totalEntries.toLocaleString()}件 (${hs.uploadedAt?.slice(0, 10) ?? ''})`)
+
+      // Auto-sync for Spotify users (once per session)
+      if (user?.provider === 'spotify' && !syncedRef.current) {
+        syncedRef.current = true
+        await runSync()
+      }
     })
   }, [token])
 
@@ -338,19 +363,36 @@ export function History() {
             <div style={{ fontSize: '11px', color: C.textDim, marginTop: '4px' }}>
               {loadedInfo}
               {cloudSaving && <span style={{ marginLeft: '8px', color: 'rgba(192,57,43,0.6)' }}>☁ 保存中...</span>}
+              {syncStatus === 'syncing' && (
+                <span style={{ marginLeft: '8px', color: 'rgba(192,57,43,0.6)' }}>Spotifyと同期中...</span>
+              )}
+              {syncStatus && syncStatus !== 'syncing' && syncStatus.added > 0 && (
+                <span style={{ marginLeft: '8px', color: '#4ade80' }}>+{syncStatus.added}件を追加</span>
+              )}
             </div>
           )}
         </div>
-        <label style={{ ...s.loadBtn, padding: '8px 16px', fontSize: '13px', display: 'inline-block', cursor: 'pointer' }}>
-          再読み込み
-          <input
-            type="file"
-            multiple
-            accept=".json,.csv"
-            style={{ display: 'none' }}
-            onChange={handleLoadFiles}
-          />
-        </label>
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          {user?.provider === 'spotify' && (
+            <button
+              style={{ ...s.loadBtn, padding: '8px 14px', fontSize: '12px', background: 'rgba(192,57,43,0.15)', border: `1px solid ${C.border}`, opacity: syncStatus === 'syncing' ? 0.5 : 1, cursor: syncStatus === 'syncing' ? 'not-allowed' : 'pointer' }}
+              disabled={syncStatus === 'syncing'}
+              onClick={runSync}
+            >
+              {syncStatus === 'syncing' ? '同期中...' : '今すぐ同期'}
+            </button>
+          )}
+          <label style={{ ...s.loadBtn, padding: '8px 16px', fontSize: '13px', display: 'inline-block', cursor: 'pointer' }}>
+            再読み込み
+            <input
+              type="file"
+              multiple
+              accept=".json,.csv"
+              style={{ display: 'none' }}
+              onChange={handleLoadFiles}
+            />
+          </label>
+        </div>
       </div>
 
       {/* Stats summary */}

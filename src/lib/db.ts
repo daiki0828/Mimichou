@@ -42,6 +42,17 @@ export async function saveWishlist(token: string, items: WishlistItem[]): Promis
   } catch { /* silent */ }
 }
 
+export async function syncRecentPlays(token: string): Promise<{ added: number; total: number } | null> {
+  try {
+    const res = await fetch('/api/sync-recent', {
+      method: 'POST',
+      headers: authHeaders(token),
+    })
+    if (!res.ok) return null
+    return res.json()
+  } catch { return null }
+}
+
 export async function saveHistoryStats(token: string, stats: CloudHistoryStats): Promise<void> {
   try {
     await fetch(BASE, {
