@@ -10,6 +10,7 @@ export interface CloudHistoryStats {
   dateRange: { from: string; to: string }
   totalEntries: number
   uploadedAt?: string
+  entries?: Array<{ ts: string; ms_played: number; master_metadata_track_name: string | null; master_metadata_album_artist_name: string | null; master_metadata_album_album_name: string | null }>
 }
 
 export interface CloudData {

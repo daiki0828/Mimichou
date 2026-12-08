@@ -96,6 +96,7 @@ class SupabaseRest {
         top_tracks: d.topTracks,
         date_range: d.dateRange,
         total_entries: d.totalEntries,
+        entries: d.entries ?? [],
         uploaded_at: new Date().toISOString(),
       }),
     })
@@ -155,6 +156,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               dateRange: hs.date_range,
               totalEntries: hs.total_entries,
               uploadedAt: hs.uploaded_at,
+              entries: hs.entries ?? [],
             }
           : null,
       })

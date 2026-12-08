@@ -63,28 +63,7 @@ export interface ParsedData {
 
 const DAY_NAMES = ['日', '月', '火', '水', '木', '金', '土']
 
-export function parseFiles(fileContents: Array<{ name: string; content: string }>): ParsedData {
-  const allEntries: SpotifyEntry[] = []
-
-  for (const file of fileContents) {
-    try {
-      const parsed = JSON.parse(file.content)
-      if (Array.isArray(parsed)) {
-        allEntries.push(...(parsed as SpotifyEntry[]))
-      }
-    } catch (err) {
-      console.error(`Failed to parse ${file.name}:`, err)
-    }
-  }
-
-  // Filter out entries with no track info or too short plays
-  const validEntries = allEntries.filter(
-    (e) => e.master_metadata_album_artist_name && e.ms_played > 5000
-  )
-
-  // Sort by timestamp
-  validEntries.sort((a, b) => a.ts.localeCompare(b.ts))
-
+export function computeStatsFromEntries(validEntries: SpotifyEntry[]): ParsedData {
   const dateRange = {
     from: validEntries.length > 0 ? validEntries[0].ts.slice(0, 10) : '',
     to: validEntries.length > 0 ? validEntries[validEntries.length - 1].ts.slice(0, 10) : ''
@@ -238,6 +217,28 @@ export function parseFiles(fileContents: Array<{ name: string; content: string }
     totalEntries: validEntries.length,
     dateRange
   }
+}
+
+export function parseFiles(fileContents: Array<{ name: string; content: string }>): ParsedData {
+  const allEntries: SpotifyEntry[] = []
+
+  for (const file of fileContents) {
+    try {
+      const parsed = JSON.parse(file.content)
+      if (Array.isArray(parsed)) {
+        allEntries.push(...(parsed as SpotifyEntry[]))
+      }
+    } catch (err) {
+      console.error(`Failed to parse ${file.name}:`, err)
+    }
+  }
+
+  const validEntries = allEntries.filter(
+    (e) => e.master_metadata_album_artist_name && e.ms_played > 5000
+  )
+  validEntries.sort((a, b) => a.ts.localeCompare(b.ts))
+
+  return computeStatsFromEntries(validEntries)
 }
 
 export function buildListeningProfile(data: ParsedData): string {
