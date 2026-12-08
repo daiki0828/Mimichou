@@ -5,7 +5,7 @@ import {
 } from 'recharts'
 import { parseFiles, computeStatsFromEntries, buildListeningProfile, formatMinutes, type ParsedData, type SpotifyEntry } from '../lib/parser'
 import { useAppContext } from '../App'
-import { saveHistoryStats, fetchCloudData, syncRecentPlays } from '../lib/db'
+import { saveHistoryStats, fetchCloudData, syncRecentPlays, syncApplePlays } from '../lib/db'
 
 const C = {
   bg: '#1a1a2e',
@@ -144,6 +144,22 @@ export function History() {
     setSyncStatus(result ?? null)
   }
 
+  async function runAppleSync() {
+    if (!token || user?.provider !== 'apple') return
+    setSyncStatus('syncing')
+    const result = await syncApplePlays(token)
+    if (result && result.added > 0) {
+      const fresh = await fetchCloudData(token)
+      if (fresh?.historyStats?.entries && fresh.historyStats.entries.length > 0) {
+        const updated = computeStatsFromEntries(fresh.historyStats.entries as SpotifyEntry[])
+        setParsedData(updated)
+        setListeningProfile(buildListeningProfile(updated))
+        setLoadedInfo(`クラウドから復元: ${fresh.historyStats.totalEntries.toLocaleString()}件`)
+      }
+    }
+    setSyncStatus(result ?? null)
+  }
+
   // Auto-restore from cloud on mount when logged in and no data loaded
   useEffect(() => {
     if (!token || parsedData) return
@@ -175,6 +191,12 @@ export function History() {
       if (user?.provider === 'spotify' && !syncedRef.current) {
         syncedRef.current = true
         await runSync()
+      }
+
+      // Auto-sync for Apple Music users (once per session)
+      if (user?.provider === 'apple' && !syncedRef.current) {
+        syncedRef.current = true
+        await runAppleSync()
       }
     })
   }, [token])
@@ -366,7 +388,9 @@ export function History() {
               {loadedInfo}
               {cloudSaving && <span style={{ marginLeft: '8px', color: 'rgba(192,57,43,0.6)' }}>☁ 保存中...</span>}
               {syncStatus === 'syncing' && (
-                <span style={{ marginLeft: '8px', color: 'rgba(192,57,43,0.6)' }}>Spotifyと同期中...</span>
+                <span style={{ marginLeft: '8px', color: 'rgba(192,57,43,0.6)' }}>
+                  {user?.provider === 'apple' ? 'Apple Musicと同期中...' : 'Spotifyと同期中...'}
+                </span>
               )}
               {syncStatus && syncStatus !== 'syncing' && syncStatus.added > 0 && (
                 <span style={{ marginLeft: '8px', color: '#4ade80' }}>+{syncStatus.added}件を追加</span>
@@ -380,6 +404,15 @@ export function History() {
               style={{ ...s.loadBtn, padding: '8px 14px', fontSize: '12px', background: 'rgba(192,57,43,0.15)', border: `1px solid ${C.border}`, opacity: syncStatus === 'syncing' ? 0.5 : 1, cursor: syncStatus === 'syncing' ? 'not-allowed' : 'pointer' }}
               disabled={syncStatus === 'syncing'}
               onClick={runSync}
+            >
+              {syncStatus === 'syncing' ? '同期中...' : '今すぐ同期'}
+            </button>
+          )}
+          {user?.provider === 'apple' && (
+            <button
+              style={{ ...s.loadBtn, padding: '8px 14px', fontSize: '12px', background: 'rgba(252,60,68,0.15)', border: '1px solid rgba(252,60,68,0.3)', opacity: syncStatus === 'syncing' ? 0.5 : 1, cursor: syncStatus === 'syncing' ? 'not-allowed' : 'pointer' }}
+              disabled={syncStatus === 'syncing'}
+              onClick={runAppleSync}
             >
               {syncStatus === 'syncing' ? '同期中...' : '今すぐ同期'}
             </button>

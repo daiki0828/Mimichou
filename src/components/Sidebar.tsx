@@ -1,5 +1,5 @@
 import React from 'react'
-import { startSpotifyLogin, startGoogleLogin, type AuthUser } from '../lib/auth'
+import { startSpotifyLogin, startGoogleLogin, startAppleMusicLogin, type AuthUser } from '../lib/auth'
 
 type Tab = 'history' | 'recommend' | 'bgm'
 
@@ -9,6 +9,7 @@ interface SidebarProps {
   hasData: boolean
   user: AuthUser | null
   onLogout: () => void
+  onAppleLogin: () => void
 }
 
 const IconHistory = () => (
@@ -38,6 +39,12 @@ const IconBGM = () => (
 const SpotifyIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
     <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
+  </svg>
+)
+
+const AppleMusicIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M23.994 6.124a9.23 9.23 0 00-.24-2.19c-.317-1.31-1.064-2.31-2.18-3.043a5.022 5.022 0 00-1.769-.73 7.35 7.35 0 00-1.56-.13c-.04 0-.08.002-.12.002H5.75a7.65 7.65 0 00-1.68.13 5.022 5.022 0 00-1.77.73C1.09 1.624.343 2.624.026 3.934A9.23 9.23 0 00-.214 6.124C-.214 6.254-.214 6.384-.214 6.514v11c0 .13 0 .26.002.39.04 1.44.44 2.76 1.44 3.75.99.99 2.3 1.4 3.75 1.44.13.002.26.002.39.002h11.26c.13 0 .26 0 .39-.002 1.44-.04 2.76-.45 3.75-1.44.99-.99 1.4-2.31 1.44-3.75.002-.13.002-.26.002-.39v-11c0-.13 0-.26-.002-.39zM17.5 8.75l-5.5 3.18V7.5l5.5-3.18v4.43zM6.5 7.5v4.43L12 8.75V4.32L6.5 7.5zm0 9.44a1 1 0 110-2 1 1 0 010 2zm9 0a1 1 0 110-2 1 1 0 010 2z"/>
   </svg>
 )
 
@@ -206,7 +213,7 @@ const styles: Record<string, React.CSSProperties> = {
   }
 }
 
-export function Sidebar({ activeTab, onTabChange, hasData, user, onLogout }: SidebarProps) {
+export function Sidebar({ activeTab, onTabChange, hasData, user, onLogout, onAppleLogin }: SidebarProps) {
   return (
     <aside style={styles.sidebar}>
       <div style={styles.header}>
@@ -278,6 +285,13 @@ export function Sidebar({ activeTab, onTabChange, hasData, user, onLogout }: Sid
             >
               <GoogleIcon />
               Googleでログイン
+            </button>
+            <button
+              style={{ ...styles.loginBtn, background: '#fc3c44', color: '#fff', border: 'none' }}
+              onClick={onAppleLogin}
+            >
+              <AppleMusicIcon />
+              Apple Musicでログイン
             </button>
           </div>
         )}

@@ -26,10 +26,10 @@ async function pkceStart(stateKey: string, verifierKey: string): Promise<{ chall
   return { challenge, state }
 }
 
-export type Provider = 'spotify' | 'google'
+export type Provider = 'spotify' | 'google' | 'apple'
 
 export interface AuthUser {
-  id: string           // provider-prefixed: "spotify_xxx" or "google_xxx"
+  id: string           // provider-prefixed: "spotify_xxx", "google_xxx", or "apple_xxx"
   display_name: string
   image_url: string | null
   provider: Provider
@@ -179,4 +179,74 @@ export function getStoredToken(): string | null {
 export function logout(): void {
   localStorage.removeItem(TOKEN_KEY)
   localStorage.removeItem(USER_KEY)
+}
+
+// ---- Apple Music (MusicKit) ----
+
+declare global {
+  interface Window {
+    MusicKit: {
+      configure(config: { developerToken: string; app: { name: string; build: string } }): Promise<void>
+      getInstance(): {
+        authorize(): Promise<string>
+        unauthorize(): Promise<void>
+        musicUserToken: string
+        isAuthorized: boolean
+      }
+    }
+  }
+}
+
+function loadMusicKitScript(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (window.MusicKit) { resolve(); return }
+    const script = document.createElement('script')
+    script.src = 'https://js-cdn.music.apple.com/musickit/v3/musickit.js'
+    script.onload = () => resolve()
+    script.onerror = () => reject(new Error('Failed to load MusicKit'))
+    document.head.appendChild(script)
+  })
+}
+
+export async function startAppleMusicLogin(): Promise<AuthUser | null> {
+  try {
+    // Get developer token from server
+    const tokenRes = await fetch('/api/apple-token')
+    if (!tokenRes.ok) return null
+    const { token: developerToken } = await tokenRes.json()
+
+    await loadMusicKitScript()
+
+    await window.MusicKit.configure({
+      developerToken,
+      app: { name: '耳帖', build: '1.0' },
+    })
+
+    const music = window.MusicKit.getInstance()
+    await music.authorize()
+
+    const musicUserToken = music.musicUserToken
+    if (!musicUserToken) return null
+
+    // Stable user ID: SHA-256 of music user token (first 16 hex chars)
+    const msgBuffer = new TextEncoder().encode(musicUserToken)
+    const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer)
+    const hashArray = Array.from(new Uint8Array(hashBuffer))
+    const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('')
+    const userId = `apple_${hashHex.slice(0, 16)}`
+
+    const user: AuthUser = {
+      id: userId,
+      display_name: 'Apple Music',
+      image_url: null,
+      provider: 'apple',
+    }
+
+    localStorage.setItem(TOKEN_KEY, `apple:${musicUserToken}`)
+    localStorage.setItem(USER_KEY, JSON.stringify(user))
+    return user
+  } catch (e) {
+    console.error('Apple Music login failed:', e)
+    return null
+  }
 }

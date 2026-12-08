@@ -53,6 +53,17 @@ export async function syncRecentPlays(token: string): Promise<{ added: number; t
   } catch { return null }
 }
 
+export async function syncApplePlays(token: string): Promise<{ added: number; total: number } | null> {
+  try {
+    const res = await fetch('/api/sync-apple', {
+      method: 'POST',
+      headers: authHeaders(token),
+    })
+    if (!res.ok) return null
+    return res.json()
+  } catch { return null }
+}
+
 export async function saveHistoryStats(token: string, stats: CloudHistoryStats): Promise<void> {
   try {
     await fetch(BASE, {

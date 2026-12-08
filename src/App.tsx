@@ -4,7 +4,7 @@ import { History } from './tabs/History'
 import { Recommend } from './tabs/Recommend'
 import { BGM } from './tabs/BGM'
 import type { ParsedData } from './lib/parser'
-import { handleOAuthCallback, getStoredUser, getStoredToken, logout, type AuthUser } from './lib/auth'
+import { handleOAuthCallback, getStoredUser, getStoredToken, logout, startAppleMusicLogin, type AuthUser } from './lib/auth'
 
 type Tab = 'history' | 'recommend' | 'bgm'
 
@@ -72,6 +72,14 @@ export default function App() {
     setToken(null)
   }
 
+  async function onAppleLogin() {
+    const u = await startAppleMusicLogin()
+    if (u) {
+      setUser(u)
+      setToken(getStoredToken())
+    }
+  }
+
   return (
     <AppContext.Provider value={{ parsedData, setParsedData, listeningProfile, setListeningProfile, user, token, onLogout }}>
       <div style={styles.container}>
@@ -81,6 +89,7 @@ export default function App() {
           hasData={parsedData !== null}
           user={user}
           onLogout={onLogout}
+          onAppleLogin={onAppleLogin}
         />
         <main style={styles.mainContent}>
           {activeTab === 'history' && <History />}
