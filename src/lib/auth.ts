@@ -52,7 +52,7 @@ export async function startSpotifyLogin(): Promise<void> {
     code_challenge_method: 'S256',
     code_challenge: challenge,
     state,
-    scope: 'user-read-private user-read-email',
+    scope: 'user-read-private user-read-email user-read-recently-played',
   })
   window.location.href = `https://accounts.spotify.com/authorize?${params}`
 }
