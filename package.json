@@ -1,6 +1,7 @@
 {
   "name": "mimichou",
   "version": "1.0.0",
+  "type": "module",
   "description": "耳帖 - Spotify listening history analyzer",
   "scripts": {
     "dev": "vite",
