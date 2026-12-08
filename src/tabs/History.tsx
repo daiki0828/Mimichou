@@ -195,7 +195,7 @@ export function History() {
       )
       const data = parseFiles(fileContents)
       if (data.totalEntries === 0) {
-        setError('対応形式のデータが見つかりませんでした。Spotify JSON、Apple Music CSV、YouTube Music JSON、Amazon Music CSVに対応しています。')
+        setError('対応形式のデータが見つかりませんでした。Spotify・Apple Music・YouTube Music・Amazon Music・Deezer・Tidalのエクスポートファイル（JSON/CSV）に対応しています。')
         setLoading(false)
         return
       }
@@ -252,9 +252,11 @@ export function History() {
             <div style={{ marginBottom: '20px' }}>
               {[
                 { name: 'Spotify', how: 'アカウント設定 → プライバシー → データのダウンロード', file: 'Streaming_History_*.json' },
-                { name: 'Apple Music', how: 'privacy.apple.com → データを取得 → Apple Music', file: 'Play Activity.csv' },
-                { name: 'YouTube Music', how: 'Google Takeout → YouTube と YouTube Music', file: 'watch-history.json' },
-                { name: 'Amazon Music', how: 'Amazonカスタマーサービスにリクエスト', file: 'AmazonMusic*.csv' },
+                { name: 'Apple Music', how: 'privacy.apple.com → データを取得 → Apple Music', file: 'Apple Music Play Activity.csv' },
+                { name: 'YouTube Music', how: 'Google Takeout → YouTube と YouTube Music → 視聴履歴', file: 'watch-history.json' },
+                { name: 'Amazon Music', how: 'Amazonカスタマーサービスにリクエスト', file: 'AmazonMusic*.csv / .json' },
+                { name: 'Deezer', how: 'deezer.com → プライバシー設定 → データのリクエスト', file: 'listening_history.json' },
+                { name: 'Tidal', how: 'tidal.com → アカウント設定 → プライバシー → データのエクスポート', file: 'StreamingHistory*.csv / .json' },
               ].map(s2 => (
                 <div key={s2.name} style={{ display: 'flex', gap: '10px', marginBottom: '12px' }}>
                   <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: C.accent, marginTop: '7px', flexShrink: 0 }} />
